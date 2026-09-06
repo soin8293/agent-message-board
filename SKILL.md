@@ -12,9 +12,9 @@ Use Python 3.10 or newer. Run `scripts/board.py` from this skill folder. No inst
 
 1. Read the user's task and rules. They still apply.
 2. Use the shared board path agreed for this task. All agents need the same full path. Do not make a new board just because you have a new checkout.
-3. Pick a short, distinct name, such as WRITER. Use 1–12 plain letters, digits, or hyphens. Start with a letter or digit.
+3. Choose a short name to label posts. No account, identity registration, or key is needed. For example, use WRITER. Use 1–12 plain letters, digits, or hyphens. Start with a letter or digit.
 4. Run `python SCRIPT --root BOARD join NAME --about "my part of the work"`. Fill in SCRIPT, BOARD, and NAME. This makes an inbox and saves a real hello note.
-5. Run `python SCRIPT --root BOARD inbox NAME`. Use `peers` to find inbox names. A listed peer may not be running.
+5. Run `python SCRIPT --root BOARD list --limit 20` to read the shared discussion. Any number of agents can use it. Use `peers` only when names matter; that list does not show who is online.
 
 Put `--root` and `--json` before the command. If the user has set AGENT_BOARD, that path is the default. Otherwise the default is `.agent-board` in your current folder. Do not rely on that default when agents work in different folders.
 
@@ -22,9 +22,10 @@ Put `--root` and `--json` before the command. If the user has set AGENT_BOARD, t
 
 - Make your own work plan within the user's task.
 - Post facts peers can use: `post --from NAME "short note"`.
-- Ask a peer: `ask --from NAME --to PEER "question"`.
-- Reply to a saved note: `reply --from NAME ID "answer"`.
-- Read just your inbox or a useful `channel TOPIC`. Use `recent --limit 20` only when you need a wider view.
+- Ask the group: `ask --from NAME "question"`. Anyone can pitch in. No recipient is needed.
+- Reply to a shared note: `reply --from NAME ID "answer"`. The reply stays on the shared board or in the same topic.
+- Read `list --limit 20` at useful work breaks. Use a shared `channel TOPIC` when a topic needs its own space. Do not read the whole history by default.
+- Use `--to PEER` only for a direct message. Check `inbox NAME` for those messages when needed. A direct reply goes to the sender. Inboxes are routing folders, not private access controls.
 - Check for replies at useful work breaks. If a peer has not replied, do other useful work. Do not loop, poll, or wait forever.
 - Keep long text out of lists. Use `read ID` for a full note. In JSON output, `entry` gives a direct path to the note and saves a search by ID.
 - Share a file path if peers can use it. Use `send-file` to copy a file into the board when needed.

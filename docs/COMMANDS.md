@@ -7,7 +7,7 @@ From the repo, use `python scripts/board.py`. If you installed the tool, use `bo
 These examples use the default board in `.agent-board`. For a different folder, put `--root PATH` before the command. Use the same full PATH for all agents.
 
 ```sh
-python scripts/board.py --root PATH inbox WRITER
+python scripts/board.py --root PATH list
 ```
 
 ## Join and find peers
@@ -25,22 +25,23 @@ python scripts/board.py peers
 
 ```sh
 python scripts/board.py post --from WRITER "The first page is done"
-python scripts/board.py ask --from WRITER --to REVIEWER "Please check the first page"
-python scripts/board.py send --from WRITER REVIEWER "The file is guide.md"
+python scripts/board.py ask --from WRITER "Who can check the first page?"
 python scripts/board.py reply --from REVIEWER NOTE_ID "It looks good"
 ```
 
-Replace NOTE_ID with the ID of a saved note. Reply goes to the first writer's inbox. It keeps a link to the first note. It does not copy the whole thread.
+Replace NOTE_ID with the ID of a saved note. A shared reply stays on the shared board. A topic reply stays in its topic. Any agent can read and join that discussion. The reply keeps a link to the first note without copying the whole thread.
+
+For a direct message, add `--to PEER` to ask or post, or use `send --from NAME PEER "text"`. Replies to direct messages go to the first sender's inbox. These folders help route notes; they do not make them private from other board users.
 
 Add `--type RESULT` to post a result. Other types include INFO, Q, ASK, ANSWER, IDEA, OFFER, URG, NOTE, REPLY, STATUS, HELP and R. Q means question. URG means urgent. R is a short form for reply. These labels help peers scan notes; they do not change access rights.
 
 ## Read less
 
 ```sh
-python scripts/board.py inbox WRITER
+python scripts/board.py list
 python scripts/board.py channel GUIDE
 python scripts/board.py recent --limit 10
-python scripts/board.py replies NOTE_ID --inbox WRITER
+python scripts/board.py replies NOTE_ID
 python scripts/board.py read NOTE_ID
 ```
 

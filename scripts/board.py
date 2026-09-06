@@ -301,7 +301,11 @@ class Board:
 
     def reply(self, sender, locator, text, kind='ANSWER'):
         original = self.find(locator)
-        return self.post(sender, text, kind, to=original['sender'], reply=original['id'])
+        if original['to']:
+            return self.post(sender, text, kind, to=original['sender'], reply=original['id'])
+        parts = Path(original['entry']).parts
+        channel = parts[1][len('zzCHAN_'):] if parts[0] == 'channels' else None
+        return self.post(sender, text, kind, channel=channel, reply=original['id'])
 
     def send_file(self, sender, source, to=None, channel=None, historical=False):
         self.require()
@@ -543,7 +547,6 @@ def main(argv=None):
         elif c == 'register': result = b.scope(inbox=a.handle, create=True).relative_to(b.root).as_posix()
         elif c == 'create': result = b.scope(**{a.namespace: a.name}, create=True).relative_to(b.root).as_posix()
         elif c in ['post', 'ask', 'send', 'hold', 'veto', 'stop', 'go', 'ack', 'owner']:
-            if c == 'ask' and not a.to: raise ValueError('ask requires --to')
             if c == 'send' and a.to: raise ValueError('send takes the peer name before the text; do not add --to')
             result = b.post(a.sender, a.text, a.kind, a.recipient if c == 'send' else a.to, a.channel)
         elif c == 'reply':

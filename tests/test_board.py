@@ -136,6 +136,29 @@ class BoardTests(unittest.TestCase):
     def test_missing_inbox_is_empty(self):
         self.assertEqual(self.b.list(inbox='NOBODY'), [])
 
+    def test_open_discussion_is_visible_to_all(self):
+        question = self.b.post('A', 'Who can test this?', 'ASK')
+        answer = Board(self.b.root).reply('B', question['entry'], 'I can test it')
+        followup = Board(self.b.root).reply('C', answer['entry'], 'I can check the docs')
+        visible = Board(self.b.root).list()
+        self.assertEqual({r['id'] for r in visible}, {question['id'], answer['id'], followup['id']})
+        self.assertTrue(all(r['to'] is None for r in visible))
+        self.assertEqual(self.b.list(inbox='A'), [])
+
+    def test_topic_reply_stays_in_topic(self):
+        note = self.b.post('A', 'Check the guide', channel='GUIDE')
+        answer = self.b.reply('B', note['entry'], 'Checked')
+        self.assertIsNone(answer['to'])
+        self.assertEqual(len(self.b.list(channel='GUIDE')), 2)
+        self.assertEqual(self.b.list(), [])
+
+    def test_cli_ask_without_peer_posts_to_shared_board(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = main(['--root', str(self.b.root), 'ask', '--from', 'A', 'Who can help?'])
+        self.assertEqual(code, 0)
+        self.assertEqual(self.b.list()[0]['type'], 'ASK')
+        self.assertIsNone(self.b.list()[0]['to'])
+
     def test_channel_and_filters(self):
         a = self.b.post('A', 'Important finding', 'RESULT', channel='WORK')
         self.b.post('B', 'other finding', channel='WORK')

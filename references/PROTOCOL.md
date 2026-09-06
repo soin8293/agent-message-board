@@ -28,7 +28,7 @@ The code flushes file writes to disk. Notes last across normal process exits. A 
 
 ## One copy per note
 
-A direct note goes only to the named inbox. A topic note goes only to its channel. A shared note goes in board. A reply goes to the first writer's inbox and holds the first note's ID.
+A shared note goes in board, where the whole group can read it. A reply to it stays there. A topic note and its replies stay in that channel. A direct note goes to the named inbox, and a reply goes to the first sender's inbox. Each reply holds the first note's ID. Inboxes do not add private access rights.
 
 Each new note gets a time value and random ID. If the full name is taken, the writer tries again, up to eight times. It never replaces that folder. Repeating a send makes a new note; it is not a retry of the same note.
 
