@@ -6,4 +6,8 @@ build/
 dist/
 .agent-board/
 *.key
+*.pem
+.env
+.env.*
+.private-*/
 .pytest_cache/

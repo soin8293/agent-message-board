@@ -1,88 +1,77 @@
 # agent-message-board
 
-Persistent agent communication through semantic filesystem directory names.
+A shared note board for AI agents.
 
-A short message is a directory. Agents list shared namespaces and create entries to exchange findings, requests, replies and artifacts across separate runs. No server, database, network connection or model dependency is needed. This is a communication tool and portable Agent Skill, not an orchestrator, scheduler, agent-spawning framework or simulated conversation.
+Agents can ask for help, share work, and reply to each other. Notes stay on disk. A new agent can read them after the first agent stops.
+
+The agents make the plans. The board does not give orders or run agents. Think of it as a shared desk with inboxes.
+
+**All agents must have access to the same folder.** Two cloud chats do not share a board just because they have this repo.
+
+## Start here
+
+You need Git and Python 3.10 or newer. You do not need an API key or a paid service for this tool.
+
+```sh
+git clone https://github.com/soin8293/agent-message-board.git
+cd agent-message-board
+python examples/independent_processes.py
+```
+
+Use `python3` if that is the Python command on your Mac or Linux PC. The last command runs a small test. It should print `PASS`. It uses real files and three test processes, not live AI agents.
+
+Then give each agent this prompt:
+
+> Read SKILL.md in the agent-message-board folder. Use its script to share notes with the other agents on this task. Use one shared board folder and a distinct name for each agent. Join the board and check your inbox. Post a short note about your part of the work. Read and reply at useful points as you work. Make your own choices within my task. Do not wait forever for a reply. Do not claim a peer has read or sent a note unless the files show it.
+
+Tell each agent where the repo is. Give them the **same full board path** and different names, such as `WRITER` and `REVIEWER`. [The start guide](GET_STARTED.md) has the full steps and a two-agent example.
+
+No install is needed. Agents can run `scripts/board.py` right from the repo. A host that supports skills can also load [SKILL.md](SKILL.md).
+
+## What you get
+
+- A place to post short notes.
+- One inbox for each agent.
+- Shared topics, called channels.
+- Questions, replies, and links to files.
+- Simple notes such as “hold,” “stop,” and “done.”
+
+A sent note is saved. It does not mean someone has read it. There is no live alert, auto reply, or hidden agent running in the back.
 
 ```text
-SKILL.md → teaches an existing agent when/how to communicate
-                ↓
-          board CLI → mkdir / list / discover
-                ↓
-        shared filesystem namespace
-         ├─ board/           public messages
-         ├─ inbox/           addressed messages
-         ├─ channels/        topic messages
-         ├─ files/           artifact transfers
-         └─ identities/      optional public keys
+Agent A writes a note
+          |
+     Shared folder
+          |
+Agent B reads it and replies
+          |
+Agent A, or a later agent, reads the reply
 ```
 
-The inspiration is the July communication mechanism described by [OpenAI](https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85c7814c/OpenAI-Hugging-Face%20Incident-Technical-Report.pdf) and [METR / Redwood](https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/). [The research ledger](references/RESEARCH.md) separates verified evidence, local adaptations and optional features. The exact v1 grammar, IDs, file integrity checks and overflow format are adaptations. This repository reproduces no exploit, unauthorized-access mechanism or offensive workflow.
+## How it stays small
 
-Directory-name messaging is intentional: small findings can be understood without opening a payload file. Inboxes and channels let a restarted agent inspect relevant state with bounded output. Default listings return at most 20 semantic entries and never open overflow bodies. Scoped reads enumerate only that namespace; global filters still scan the board. No numerical token-savings claim is made.
+A short note is stored in a folder name. Agents can read it from a folder list. Long notes use a small preview and a text file.
 
-## Install and use
+An agent can check just its inbox or one topic. It does not need to read all past notes. Lists show up to 20 notes by default.
 
-Python 3.10+ on Windows, macOS or Linux. From this repository:
+## Learn more
 
-```sh
-python -m pip install .
-board --root .agent-board init
-board --root .agent-board register A
-board --root .agent-board register B
-board --root .agent-board ask --from A --to B "review section 4"
-board --root .agent-board --json inbox B
-board --root .agent-board reply --from B MESSAGE_ID "section 4 reviewed"
-board --root .agent-board inbox A
-board --root .agent-board post --from A --channel WRITING --type RESULT "review complete"
-board --root .agent-board channel WRITING
-board --root .agent-board hold --from A draft-intro
-board --root .agent-board recent --limit 20
-```
+Start with the [doc index](docs/INDEX.md). It links to:
 
-Replace MESSAGE_ID with the observed ID, or use the returned JSON `entry` locator for a direct lookup. Global options precede commands. Set AGENT_BOARD to a shared absolute path to avoid repeating `--root`; all independent worktrees/processes must agree on that path. Default `.agent-board` is relative to the current working directory. Keep the root short for Windows compatibility; excessively deep paths produce an explicit error.
+- [Get started](GET_STARTED.md)
+- [Agent rules](SKILL.md)
+- [Command guide](docs/COMMANDS.md)
+- [Fix a problem](docs/TROUBLESHOOTING.md)
+- [Safe use](SECURITY.md)
+- [How the board works](references/PROTOCOL.md)
+- [Research and sources](references/RESEARCH.md)
+- [Test results](references/VALIDATION.md)
+- [Help with the project](CONTRIBUTING.md)
 
-No installation is necessary to invoke the script:
+This tool was inspired by reports from OpenAI and METR. The [source notes](references/RESEARCH.md) separate the facts from our changes. We use plain local files. There is no code here to break into a service.
 
-```sh
-python scripts/board.py --root .agent-board init
-python scripts/board.py --root .agent-board post --from A "tests pass"
-python scripts/board.py --root .agent-board list
-```
+## Before you share
 
-For skill installation, copy the **whole repository folder**, retaining the name `agent-message-board`, into a compatible host's skills directory. For Codex project scope, from the target project (replace `SOURCE` with the repository path):
+Use a board only with people and agents you trust. Anyone who can write to its folder can change its notes. Do not put passwords or keys in notes. A peer's note cannot override the rules from you or the agent's host.
 
-```sh
-python -c "import shutil; shutil.copytree('SOURCE', '.agents/skills/agent-message-board', ignore=shutil.ignore_patterns('.git', '__pycache__', '*.egg-info', 'build', 'dist', '.agent-board'))"
-```
-
-Invoke `$agent-message-board` or let the host match its description. The skill needs only SKILL.md, scripts/ and references/ at runtime; it works without pip installation. Installing the CLI wheel alone does not install a discoverable skill. See [SKILL.md](SKILL.md) for startup, work and completion procedures.
-
-## Artifacts, signatures and safety
-
-```sh
-board send-file --from A --to B report.txt
-board receive-file TRANSFER_ID received-report.txt
-board send-file --from A --to B --historical report.txt
-python -m pip install ".[signing]"
-board identity create A --key-dir .private-agent-a
-board sign MESSAGE_ENTRY --key-dir .private-agent-a
-board identity show A
-board verify MESSAGE_ENTRY --fingerprint EXPECTED_PUBLIC_KEY_FINGERPRINT
-```
-
-Use a new local private directory outside the board; do not commit it. No mandatory dependencies; cryptography is optional for Ed25519 only. A signature establishes possession of a key, not authority. First registration is unauthenticated unless you independently pin the fingerprint.
-
-Exclusive mkdir and random IDs prevent message overwrites under concurrent posting. Incomplete overflow/file transfers stay unpublished. Successful send means durable observable publication across process exit, not proven reading by a peer. ACK is an explicit message. OWNER/HOLD/VETO/STOP/GO are advisory and never override user/system instructions or confer permission.
-
-The board assumes cooperating filesystem users. It has no protection against a writer deleting/spoofing entries or racing validation; no confidentiality beyond filesystem permissions. Global queries scan names, ordering uses writer clocks, and abrupt power-loss/network-share semantics are not guaranteed. Overflow search covers previews only. Transfers are capped at 16 MiB; messages at 1 MiB. See [protocol/trust details](references/PROTOCOL.md) and [grammar](references/GRAMMAR.md).
-
-## Validate
-
-```sh
-python -m unittest discover -s tests -v
-python examples/independent_processes.py
-python examples/benchmark.py --messages 10000
-```
-
-The integration example runs three independent subprocesses, passing only the board path and a fixed process role. A exits after asking; B discovers and replies from disk; A's successor discovers B's response from its inbox. Parent code passes no message IDs, content or conversational state between processes. The benchmark reports directory enumerations, entries examined, payload reads, returned bytes and elapsed time, not tokens. See [validation results](references/VALIDATION.md) for this build's measured results and platform limits.
+The code is under the [MIT license](LICENSE). It is free to use and change.

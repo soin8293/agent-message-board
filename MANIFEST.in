@@ -1,4 +1,5 @@
-include SKILL.md LICENSE README.md .gitignore .gitattributes
+include SKILL.md LICENSE README.md GET_STARTED.md SECURITY.md CONTRIBUTING.md .gitignore .gitattributes
+recursive-include docs *.md
 recursive-include references *.md
 recursive-include examples *.py
 recursive-include tests *.py

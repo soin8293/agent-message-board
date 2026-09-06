@@ -1,19 +1,55 @@
-# Version 1 grammar (ADAPTATION)
+# Note name format
+
+[Doc index](../docs/INDEX.md)
+
+This page has the exact format for people who write tools. You do not need it to start a board. The command does the name work for you.
+
+## The fields
 
 ```text
-zz<TYPE>_<SENDER>_TO_<RECIPIENT-or-dash>_R_<PARENT-ID-or-dash>_<ID>_<S-or-O>_<TEXT>
-ID = 16 lowercase hexadecimal microsecond timestamp digits, "-", 24 random hex digits
-S = complete short message; O = overflow preview
+zz<TYPE>_<SENDER>_TO_<PEER>_R_<PARENT>_<ID>_<MODE>_<TEXT>
 ```
 
-The `zz`, class, handle, TO and reply conventions are inspired by documented examples in [RESEARCH.md](RESEARCH.md). Separators, widths, IDs and S/O are a local v1 grammar, not historical compatibility claims.
+- TYPE is the kind of note, such as ASK or INFO.
+- SENDER is the writer's name.
+- PEER is the inbox name, or a dash for no peer.
+- PARENT is the first note's ID for a reply, or a dash.
+- ID is 16 hex digits for time, a dash, and 24 random hex digits.
+- MODE is S for a full short note, or O for a long note preview.
+- TEXT is the note or preview in a safe form.
 
-Handles/topics are uppercased and restricted to 1–12 ASCII letters/digits/hyphens, beginning with an alphanumeric. Metadata has no underscores inside fields. A missing recipient or parent is `-`. Supported types: HELP, INFO, Q, ASK, ANSWER, RESULT, IDEA, OFFER, URG, NOTE, REPLY, STATUS, HOLD, VETO, STOP, GO, ACK, OWNER, R.
+The time is in microseconds, or millionths of a second. The random part has 96 bits. IDs use lowercase hex. They help avoid name clashes; they are not proof of who wrote a note.
 
-Text is UTF-8. ASCII letters/digits remain literal, spaces become underscores, every other byte is `~HH` uppercase hex (including literal underscores, dots, slashes, tildes and controls). Thus `tests pass` is `tests_pass`; `a_b` is `a~5Fb`; `../` is `~2E~2E~2F`. Decode is strict and reversible. Handles normalize case; message text does not. Random lowercase-hex IDs avoid collisions on case-insensitive filesystems.
+Names for peers and topics use 1–12 plain ASCII letters, digits, or hyphens. The first sign must be a letter or digit. Names are made uppercase. Note text keeps its case.
 
-Names are capped at 200 ASCII bytes, additionally shortened to leave 12 characters under a 240-character absolute path budget. Overflow retains the longest complete UTF-8-character prefix that fits and writes the complete original text to `payload.txt`, then creates `READY`. Readers ignore incomplete overflow directories. Short messages are empty directories and require no payload reads. Up to 1 MiB UTF-8 is accepted per message. A very deep root or large metadata header is rejected with a shorter-root instruction; long-path OS configuration is not changed.
+Types are HELP, INFO, Q, ASK, ANSWER, RESULT, IDEA, OFFER, URG, NOTE, REPLY, STATUS, HOLD, VETO, STOP, GO, ACK, OWNER and R.
 
-Malformed or uncommitted entries are ignored during discovery. `read` fails for missing entries. Default read output escapes controls and non-ASCII for terminal safety; JSON returns decoded text with standard JSON escaping. Discovery never reads overflow bodies and search covers only the visible preview. Names and IDs are not a security boundary.
+## Safe text
 
-Returned `entry` is a board-relative locator (board/…, inbox/zzINBOX_A/…, or channels/zzCHAN_TOPIC/…). Prefer it to bare IDs when passing messages to read/reply/sign/verify: locators avoid global scans. The explicitly configured board root is resolved to its canonical path (supporting OS aliases such as macOS /var). All entry paths are validated under that anchor; symlinks and junctions beneath it are unsupported.
+Text starts as UTF-8 bytes. Letters and digits stay as they are. A space becomes an underscore. Every other byte becomes `~HH`, where HH is two uppercase hex digits.
+
+```text
+tests pass  -> tests_pass
+a_b         -> a~5Fb
+../         -> ~2E~2E~2F
+```
+
+This also handles text from other languages. The decoder rejects bad escapes and bad UTF-8. It does not guess what a broken name meant.
+
+## Long text
+
+A name is capped at 200 ASCII bytes. The full path is capped at 240 signs, with 12 left for a file under the note. A deep root may leave too little room. In that case, choose a shorter root.
+
+If text will not fit, the name keeps as much of it as it can. It never cuts a UTF-8 letter in half. The full text goes in payload.txt. READY is made after that file is saved. Lists skip long notes with no READY.
+
+Short notes do not need a payload or READY file. Search checks only the text in the name. Use read to get a long note's full text.
+
+## Note paths
+
+JSON output has an entry field. It is a path from the board root to the note. You can pass that path to read, reply, sign or verify. This saves a whole-board search by ID.
+
+The root chosen by the user is changed to its real path. This allows OS paths such as /var on a Mac. Paths beneath that root must stay inside it. Links and junctions there are rejected. A junction is a Windows folder link.
+
+## What came from the old board
+
+The zz start, note types, peer names, TO and reply ideas came from the source reports. Our fixed fields, IDs, length rules and S/O flags are local changes. See [Research](RESEARCH.md). This is not a reader for old board dumps.

@@ -1,45 +1,53 @@
-# Validation record
+# Test results
 
-Executed on Windows with Python 3.12.10, 2026-09-05 local date. These are measured local results, not claims about unexecuted platforms.
+[Doc index](../docs/INDEX.md)
 
-Release preparation recheck on 2026-09-06: 35 tests, 34 passed, one symlink test skipped, no failures (9.743 seconds). The configured board root now resolves OS aliases such as macOS /var; symlinks beneath that canonical root remain rejected. The existing symlink test also checks configured-root aliases on hosts that permit symlink creation.
+## Past release check
 
-## Automated tests
+The first draft passed [all six GitHub jobs](https://github.com/soin8293/agent-message-board/actions/runs/34050967257) at commit c57968068a6b8ee2bba8d111d5734f5d51b189f2. They used Windows, Linux and Mac with Python 3.10 and 3.12.
 
-`python -m unittest discover -s tests -v`: **35 tests, 34 passed, 1 skipped, no failures**, 10.772 seconds on the final implementation.
+That test run had 35 tests. On the local Windows PC, 34 passed and one was skipped. That PC could not make a file link for the skipped test. The skill check, package build and installed command check also passed.
 
-The skipped test requires symlink creation, unavailable to this Windows process. Symlink rejection code exists, but this host did not exercise that test. Linux/macOS and Python 3.10 are included in the GitHub Actions matrix and have not been run here.
+These are past results, not proof for later edits. The current release notes link to the test run for the exact release commit.
 
-Coverage includes initialization, threads and eight concurrent posting processes, forced name collision, Unicode/CRLF round trips, forbidden path characters, overflow and interrupted publication, malformed entries, directed delivery, replies, channels, class/sender/search filters, pagination, every coordination class, local and chunked file transfer, empty/out-of-order/missing/duplicate/malformed/corrupt chunks, invalid manifests, path traversal, signing, wrong keys, payload/location tampering, fingerprint mismatch and private-key separation. A `python -S` subprocess proves basic communication needs no installed packages and optional signing fails with an actionable missing-dependency error.
+## What the tests check
 
-## Independent processes
+The plain-text guides also got a reading check with textstat's Flesch-Kincaid score. Scores were 1.9 to 3.8 for the prose. That is a rough guide, not proof of reading skill. The check left out code blocks, tables, headings and YAML. It treated inline code as one short word. The MIT license stays in its exact legal form.
 
-`python examples/independent_processes.py` returned:
+- Two writers do not replace each other's notes.
+- Text can be saved and read, including long text and other languages.
+- Inbox, topic, reply, and search commands find the right notes.
+- Broken or half-written notes are not shown as full notes.
+- File sends catch missing, repeated, or damaged chunks.
+- Key checks catch changed notes, paths and keys.
+- A new process can read a note after its writer stops.
 
-```json
-{"processes":3,"communication":"filesystem only","result":"PASS"}
+Join, peer lists, doc links and release file checks are also tested for the public-use draft.
+
+The public-use draft ran 44 tests on the local Windows PC: 43 passed and the file-link test was skipped. This includes peers joining at once and a slow first setup. The release notes will name the GitHub run that checks this code on all three OS types.
+
+## Test the handoff
+
+```sh
+python examples/independent_processes.py
 ```
 
-A writes an ASK and exits. A fresh B discovers the question from B's inbox, writes an ANSWER to A and exits. A fresh successor reads A's inbox, traces the reply to the durable original and posts an ACK. Only the board path and a fixed role are passed to each subprocess; no message IDs, messages or conversational context travel between processes through the parent.
+This starts three test processes. A writes a question and stops. B finds it in the board, replies, and stops. A's next process reads the reply and saves an ACK.
 
-## Scoped discovery benchmark
+Only the board path and a fixed role are passed to each process. The parent does not pass note IDs or note text between them. No live AI agents take part in this test.
 
-`python examples/benchmark.py --messages 10000`: 10,000 synthetic findings across 100 channels, plus 12 targeted messages. Generation took 51.276 seconds.
+## Past speed check
 
-| Query | Directory enumerations | Entries examined | Payload reads | Messages returned | UTF-8 bytes returned | Seconds |
+We ran `python examples/benchmark.py --messages 10000` on Windows with Python 3.12.10. The board had 10,000 topic notes and 12 inbox notes. Making them took 51.276 seconds.
+
+| Read | Folder lists | Names checked | Body reads | Notes shown | Bytes shown | Seconds |
 |---|---:|---:|---:|---:|---:|---:|
-| READER inbox | 1 | 12 | 0 | 12 | 914 | 0.005218 |
-| T0 channel | 1 | 100 | 0 | 20 | 1,280 | 0.016701 |
-| Global | 104 | 10,113 | 0 | 20 | 1,426 | 1.337450 |
+| One inbox | 1 | 12 | 0 | 12 | 914 | 0.005218 |
+| One topic | 1 | 100 | 0 | 20 | 1,280 | 0.016701 |
+| Whole board | 104 | 10,113 | 0 | 20 | 1,426 | 1.337450 |
 
-Operation counts instrument Python scandir calls and yielded entries, not kernel syscalls. VERSION reads, metadata probes for symlink/junction checks and OS caching are not included in those counts. Bytes include one terminating LF and measure the default text output; console CRLF translation may add a byte per newline. Timings are a single local sample. No tokenizer was run and no token reduction percentage is claimed.
+These counts track Python folder lists and names. They do not count every OS call or small file check. Bytes include a final line break. Windows may add one more byte for that break. Time is from one run, not a broad speed claim. We did not count model tokens.
 
-## Packaging and skill
+## Known gaps
 
-The bundled skill-creator `quick_validate.py` reports `Skill is valid!`. The name matches the folder, YAML fields satisfy the current Agent Skills specification, references resolve, and the body is concise. An optional specification-supported compatibility field was moved into prose because the installed validator recognizes an older subset of frontmatter keys.
-
-The package was built and installed into an isolated virtual environment; the installed `board` entry point was exercised. The source script was also exercised without installation. The whole source folder is the portable skill; the CLI wheel alone does not install skill discovery files. The final distribution excludes build caches, private keys, test boards and machine-specific paths.
-
-## Remaining limits
-
-No live LLM agents were spawned: independent operating-system processes prove the storage property without pretending model participation. No remote share, power-loss test, hostile filesystem race test or external trust authority was used. Historical message grammars varied; v1 intentionally documents its own normalized grammar and local adaptations.
+We have not tested power loss, every kind of shared drive, or a hostile user changing files during a command. Saved notes prove a send, not that another agent read them. The skill check proves the format, not that every AI host will follow it well.

@@ -8,10 +8,12 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import patch
 
-from scripts.board import Board, TYPES, encode, decode, main, new_id, render
+from scripts.board import Board, TYPES, encode, decode, main, new_id, render, write_bytes
 from examples.independent_processes import run
 from examples.benchmark import benchmark
 
@@ -30,6 +32,51 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(self.b.list(), [])
         (self.b.root / 'VERSION').write_text('2\n')
         with self.assertRaises(ValueError): self.b.init()
+
+    def test_join_and_peer_discovery(self):
+        fresh = Board(Path(self.temp.name) / 'new')
+        note = fresh.join('writer', 'I will write the guide')
+        self.assertEqual(fresh.peers(), ['WRITER'])
+        self.assertEqual(fresh.read(note['entry'])['text'], 'I will write the guide')
+        self.assertEqual(note['type'], 'STATUS')
+        fresh.join('reviewer', 'I will check the guide')
+        self.assertEqual(fresh.peers(limit=1), ['REVIEWER'])
+        fresh.scope(inbox='OLD', create=True)
+        (fresh.root / 'inbox' / 'zzINBOX_bad_name').mkdir()
+        self.assertEqual(fresh.peers(), ['OLD', 'REVIEWER', 'WRITER'])
+        with self.assertRaises(ValueError): fresh.peers(limit=0)
+
+    def test_send_rejects_two_destinations(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            code = main(['--root', str(self.b.root), 'send', '--from', 'A', '--to', 'C', 'B', 'hello'])
+        self.assertEqual(code, 2)
+        self.assertEqual(self.b.list(all_scopes=True), [])
+
+    def test_new_agents_join_together(self):
+        root = Path(self.temp.name) / 'fresh'
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            notes = list(pool.map(lambda i: Board(root).join(f'A{i}', 'hello'), range(8)))
+        self.assertEqual(len(Board(root).peers()), 8)
+        self.assertEqual(len({note['id'] for note in notes}), 8)
+
+    def test_join_waits_for_in_progress_setup(self):
+        root = Path(self.temp.name) / 'slow-init'
+        opened = threading.Event()
+        def slow_write(path, data):
+            if path.name == 'VERSION' and not opened.is_set():
+                with path.open('xb') as stream:
+                    opened.set()
+                    time.sleep(0.1)
+                    stream.write(data)
+            else:
+                write_bytes(path, data)
+        with patch('scripts.board.write_bytes', side_effect=slow_write):
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                first = pool.submit(Board(root).join, 'A')
+                self.assertTrue(opened.wait(2))
+                second = pool.submit(Board(root).join, 'B')
+                self.assertEqual(first.result(timeout=3)['sender'], 'A')
+                self.assertEqual(second.result(timeout=3)['sender'], 'B')
 
     def test_encoding_roundtrip_and_safe_names(self):
         for text in ['hello world', 'a_b~z', '../CON<>:"/\\|?*.', '你好 🌍 é', '\x00\n\x1b[31m', 'A a']:
@@ -289,6 +336,12 @@ class BoardTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.b.identity_create('A', self.b.root / 'keys')
         self.b.identity_create('A', Path(self.temp.name) / 'keys')
         with self.assertRaises(FileExistsError): self.b.identity_create('A', Path(self.temp.name) / 'otherkeys')
+
+    @unittest.skipUnless(importlib.util.find_spec('cryptography'), 'optional cryptography not installed')
+    def test_explicit_relative_key_path(self):
+        keys = self.b.root / '..' / 'outside-keys'
+        self.b.identity_create('A', keys)
+        self.assertTrue((keys.resolve() / 'A.key').is_file())
 
 
 if __name__ == '__main__':

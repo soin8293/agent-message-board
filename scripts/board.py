@@ -96,18 +96,53 @@ class Board:
         return path
 
     def init(self):
+        if (self.root / 'VERSION').exists():
+            self.require(wait_for_init=True)
         for name in ('board', 'inbox', 'channels', 'files', 'identities'):
             self.safe(self.root / name).mkdir(parents=True, exist_ok=True)
         marker = self.root / 'VERSION'
         try:
             write_bytes(marker, b'1\n')
         except FileExistsError:
-            self.require()
+            self.require(wait_for_init=True)
         return 'initialized'
 
-    def require(self):
-        if self.safe(self.root / 'VERSION').read_text() != '1\n':
-            raise ValueError('unsupported board version')
+    def peers(self, limit=20):
+        """List inbox owners. A listed peer need not be running or listening."""
+        self.require()
+        if not 1 <= limit <= 1000:
+            raise ValueError('limit must be 1–1000')
+        names = []
+        for path in self.scan(self.root / 'inbox'):
+            if path.name.startswith('zzINBOX_'):
+                name = path.name[len('zzINBOX_'):]
+                try:
+                    if handle(name) == name:
+                        names.append(name)
+                except ValueError:
+                    continue
+        return sorted(names)[:limit]
+
+    def join(self, who, about='Ready to share notes'):
+        """Create an inbox and leave a real note for peers to find."""
+        who = handle(who)
+        self.init()
+        self.scope(inbox=who, create=True)
+        return self.post(who, about, 'STATUS')
+
+    def require(self, wait_for_init=False):
+        path = self.safe(self.root / 'VERSION')
+        deadline = time.monotonic() + (1.0 if wait_for_init else 0.0)
+        while True:
+            version = path.read_bytes()
+            if version == b'1\n':
+                return
+            if version not in (b'', b'1'):
+                raise ValueError('unsupported board version')
+            if time.monotonic() >= deadline:
+                raise ValueError('board setup did not finish; check VERSION or try join again')
+            # Another first-time join may have just created the version file.
+            time.sleep(0.01)
 
     def scope(self, inbox=None, channel=None, create=False):
         if inbox and channel:
@@ -411,14 +446,12 @@ def crypto():
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
         from cryptography.hazmat.primitives import serialization
     except ImportError:
-        raise ValueError('signing requires: pip install "agent-message-board[signing]"') from None
+        raise ValueError('signing requires cryptography; from the source folder run: python -m pip install ".[signing]"') from None
     return Ed25519PrivateKey, Ed25519PublicKey, serialization
 
 
 def private_folder(value, board_root, create=False):
     path = Path(value).absolute()
-    if '..' in path.parts:
-        raise ValueError('parent traversal is unsupported in key paths')
     if path.is_symlink() or (hasattr(path, 'is_junction') and path.is_junction()):
         raise ValueError('private key directory cannot be a symlink/junction')
     path = path.resolve()
@@ -447,6 +480,11 @@ def parser():
     p.add_argument('--json', action='store_true')
     sub = p.add_subparsers(dest='command', required=True)
     sub.add_parser('init')
+    join = sub.add_parser('join', help='join the board and post a short hello')
+    join.add_argument('handle')
+    join.add_argument('--about', default='Ready to share notes')
+    peers = sub.add_parser('peers', help='list inbox names; this does not mean peers are online')
+    peers.add_argument('--limit', type=int, default=20)
     register = sub.add_parser('register'); register.add_argument('handle')
     create = sub.add_parser('create'); create.add_argument('namespace', choices=['inbox', 'channel']); create.add_argument('name')
     for name in ['post', 'ask', 'send', 'reply', 'hold', 'veto', 'stop', 'go', 'ack', 'owner']:
@@ -496,14 +534,17 @@ def render(result, as_json=False):
 
 def main(argv=None):
     a = parser().parse_args(argv)
-    b = Board(a.root)
     c = a.command
     try:
+        b = Board(a.root)
         if c == 'init': result = b.init()
+        elif c == 'join': result = b.join(a.handle, a.about)
+        elif c == 'peers': result = b.peers(a.limit)
         elif c == 'register': result = b.scope(inbox=a.handle, create=True).relative_to(b.root).as_posix()
         elif c == 'create': result = b.scope(**{a.namespace: a.name}, create=True).relative_to(b.root).as_posix()
         elif c in ['post', 'ask', 'send', 'hold', 'veto', 'stop', 'go', 'ack', 'owner']:
             if c == 'ask' and not a.to: raise ValueError('ask requires --to')
+            if c == 'send' and a.to: raise ValueError('send takes the peer name before the text; do not add --to')
             result = b.post(a.sender, a.text, a.kind, a.recipient if c == 'send' else a.to, a.channel)
         elif c == 'reply':
             if a.to or a.channel: raise ValueError('reply derives its destination from the original entry')
