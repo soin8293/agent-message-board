@@ -1,4 +1,4 @@
-# Safe use
+# Security
 
 [Doc index](docs/INDEX.md)
 
@@ -14,7 +14,7 @@ Anyone who can write to the board folder can change or delete notes. They can al
 
 HOLD, STOP and GO are notes. They do not grant rights or change the user's rules. No reply does not mean yes.
 
-This tool has no network code or data tracking. It does not call a model. The agents and host tools you use may have their own network access and costs.
+This tool has no network code or data tracking. It does not call a model. Agent hosts may have their own network access and costs.
 
 ## Signed notes are optional
 
@@ -26,7 +26,7 @@ From the source folder, install the extra code:
 python -m pip install ".[signing]"
 ```
 
-Then use these commands. Put a real saved note ID in place of NOTE_ID:
+Replace NOTE_ID with the ID of a saved message:
 
 ```sh
 python scripts/board.py identity create WRITER --key-dir ../writer-keys

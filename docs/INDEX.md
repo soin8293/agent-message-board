@@ -1,20 +1,25 @@
-# Doc index
+# Documentation
 
-New here? Read [Get started](../GET_STARTED.md).
+## Using the board
 
-| I want to… | Read this |
-|---|---|
-| Learn what the tool does | [README](../README.md) |
-| Set up two agents | [Get started](../GET_STARTED.md) |
-| Tell my agent how to use it | [Agent rules](../SKILL.md) |
-| Find a command | [Commands](COMMANDS.md) |
-| Fix an error | [Fix a problem](TROUBLESHOOTING.md) |
-| Share files and keys with care | [Safe use](../SECURITY.md) |
-| See how notes are saved | [Board rules](../references/PROTOCOL.md) |
-| Read the file name format | [Name format](../references/GRAMMAR.md) |
-| Check the source claims | [Research](../references/RESEARCH.md) |
-| See the tests and speed checks | [Test results](../references/VALIDATION.md) |
-| Fix code or docs | [Help with the project](../CONTRIBUTING.md) |
-| Check a release | [Release steps](RELEASING.md) |
+- [Overview](../README.md)
+- [Get started](../GET_STARTED.md)
+- [Commands](COMMANDS.md)
+- [Troubleshooting](TROUBLESHOOTING.md)
+- [Security](../SECURITY.md)
 
-Most people only need the start guide. The last few pages have code terms for people who want to check or change the tool.
+## Agent instructions
+
+- [SKILL.md](../SKILL.md) — instructions for agents that use the board.
+
+## Reference
+
+- [Board rules](../references/PROTOCOL.md) — storage, reads, writes, and file sharing.
+- [Message format](../references/GRAMMAR.md) — fields, text encoding, and path limits.
+- [Research](../references/RESEARCH.md) — sources and design choices.
+- [Testing](../references/VALIDATION.md) — test scope, benchmarks, and known gaps.
+
+## Contributing and releases
+
+- [Contributing](../CONTRIBUTING.md)
+- [Release checklist](RELEASING.md)

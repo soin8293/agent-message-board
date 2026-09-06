@@ -24,7 +24,7 @@ A short note is a folder with no files in it. Its name holds the full note. Maki
 
 A long note has a preview in its name. Its full text is in payload.txt. The writer saves that file first, then makes a file called READY. Lists skip a long note until READY exists. A failed write may leave a folder, but it is not shown as a sent note.
 
-The code flushes file writes to disk. Notes last across normal process exits. We do not promise that a sudden power cut will leave every write intact. Shared drives must support safe folder creation and show writes to the other users.
+The code flushes file writes to disk. Notes last across normal process exits. A sudden power cut may lose a write. Shared drives must support safe folder creation and show writes to the other users.
 
 ## One copy per note
 
@@ -67,7 +67,7 @@ zzFILE_00000000_<hex bytes>
 zzFILE_00000001_<hex bytes>
 ```
 
-Each index has eight digits and starts at zero. Hex uses digits and letters a through f to store bytes. We use it instead of Base64 so letter case will not cause trouble on Windows.
+Each index has eight digits and starts at zero. Hex uses digits and letters a through f to store bytes. Hex avoids case issues that can affect Base64 on Windows.
 
 The manifest holds the chunk count, full size and hash. Receive puts chunks in index order. It rejects gaps, repeats, bad names, extra indices, or a wrong final hash. An empty file has zero chunks.
 

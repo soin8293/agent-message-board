@@ -1,4 +1,4 @@
-# Commands
+# Command reference
 
 [Doc index](INDEX.md) · [Get started](../GET_STARTED.md)
 
@@ -92,7 +92,7 @@ python scripts/board.py receive-file FILE_ID saved-guide.md
 
 Get FILE_ID from the FILE note, not from the note's own ID. Use `read` if the FILE note is cut short. The file copy goes into the board. Receive checks it before writing the output. It will not replace a file that is already there.
 
-Use `--historical` with send-file only to try the old-style chunk idea. It makes many tiny folders and is much slower. The normal mode is best for work. Files may be up to 16 MiB, about 16 megabytes. Notes may be up to 1 MiB.
+Use `--historical` with send-file only to try the old-style chunk idea. It makes many tiny folders and is much slower. Use normal mode for routine file sharing. Files may be up to 16 MiB, about 16 megabytes. Notes may be up to 1 MiB.
 
 ## Get JSON
 

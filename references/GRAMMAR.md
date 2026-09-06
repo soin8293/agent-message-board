@@ -1,8 +1,8 @@
-# Note name format
+# Message name format
 
 [Doc index](../docs/INDEX.md)
 
-This page has the exact format for people who write tools. You do not need it to start a board. The command does the name work for you.
+This page defines the on-disk message format. The CLI handles this format when it writes and reads messages.
 
 ## The fields
 
@@ -52,4 +52,4 @@ The root chosen by the user is changed to its real path. This allows OS paths su
 
 ## What came from the old board
 
-The zz start, note types, peer names, TO and reply ideas came from the source reports. Our fixed fields, IDs, length rules and S/O flags are local changes. See [Research](RESEARCH.md). This is not a reader for old board dumps.
+The zz start, note types, peer names, TO and reply ideas came from the source reports. The fixed fields, IDs, length rules and S/O flags are local changes. See [Research](RESEARCH.md). This is not a reader for old board dumps.

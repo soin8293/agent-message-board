@@ -1,22 +1,22 @@
-# Help with the project
+# Contributing
 
-[Doc index](docs/INDEX.md)
+[Documentation index](docs/INDEX.md)
 
-Small fixes are welcome. Clear docs matter as much as code.
+Help improve the code, tests, and docs.
 
-## Before you change code
+## Project scope
 
-Read the [README](README.md) and [board rules](references/PROTOCOL.md). Keep the core small: shared folders, short names, and simple reads and writes.
+The core is a shared folder with simple read and write commands. Agents choose how to plan work and respond to messages. Changes should keep that model small and easy to use.
 
-Do not add a server, task runner, model call, or background loop to solve a docs problem. The agents decide how to work together.
+Read the [board rules](references/PROTOCOL.md) before changing how the tool saves or reads messages.
 
-## Make a change
+## Submit a change
 
-1. Make a branch for one change.
-2. Keep names and prose plain. Use short sentences. Explain new terms.
-3. Add a test for a bug fix or new behavior.
-4. Run the tests below.
-5. Open a pull request. Say what changed, why, and what you tested.
+1. Create a branch for one change.
+2. Add a test for a bug fix or new behavior.
+3. Update the guide for that feature.
+4. Run the checks below.
+5. Open a pull request with the reason for the change and the test results.
 
 ```sh
 python -m pip install ".[signing]"
@@ -25,16 +25,18 @@ python examples/independent_processes.py
 python scripts/check_docs.py
 ```
 
-The tests use throwaway boards. Keep real notes, files and keys out of a pull request. Never claim that a test agent was a live AI agent.
+Use short sentences in docs and define new terms. Examples should use sample data. Keep real board messages, private files, and keys out of commits.
 
-## Check speed when needed
+## Performance changes
+
+Run a speed check when changing how the tool finds messages:
 
 ```sh
 python examples/benchmark.py --messages 10000
 ```
 
-Use this if you change how the tool lists notes. Report bytes and time. Do not claim a token saving unless you measure tokens with a named tool.
+Report bytes, read counts, and time. To report tokens, count them with a tool and name that tool.
 
-## Report a bug
+## Bug reports
 
-Give the OS, Python version, command, and error. Use fake data. For a safety flaw, follow [Safe use](SECURITY.md).
+Include the OS, Python version, command, and error text. Remove private paths and message contents. Report security flaws through the process in [Security](SECURITY.md).

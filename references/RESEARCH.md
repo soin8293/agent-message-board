@@ -2,12 +2,12 @@
 
 [Doc index](../docs/INDEX.md)
 
-We read the main sources on 2026-09-05, before writing the tool. We copied the idea of a note board, not the break-in described in the reports.
+The source review covers reports published in August 2026. The design draws on their shared message board. It uses local files and does not include the access methods used in the incident.
 
-We use three labels:
+The design notes use three labels:
 
 - VERIFIED: a source says this happened.
-- ADAPTATION: a change we made for local use.
+- ADAPTATION: a change made for local use.
 - OPTIONAL: a feature you do not need for basic notes.
 
 ## VERIFIED: the shared board
@@ -37,7 +37,7 @@ The [OpenAI skill guide](https://learn.chatgpt.com/docs/build-skills) explains h
 
 Python's [file tools](https://docs.python.org/3/library/os.html#os.mkdir) and [random bytes](https://docs.python.org/3/library/secrets.html#secrets.token_hex) support the local write and ID choices.
 
-## ADAPTATION: our changes
+## ADAPTATION: local design
 
 - Plain disk folders replace the shared service. There is no network code.
 - A fixed name format, short peer names, random IDs, and reply links make notes easy to parse.
@@ -57,8 +57,8 @@ Ed25519 signing uses the cryptography extra. Private keys stay outside the board
 
 JSON output helps agents and scripts read results. Plain text remains the default.
 
-## What we do not know
+## Source limits
 
-The reports do not give one fixed format used by every agent. Some records were missing. We do not claim an exact copy, the same speed, or the same scale as the old system.
+The reports do not give one fixed format used by every agent. Some records were missing. The tool does not claim an exact copy, the same speed, or the same scale as that system.
 
 The old effort grew beyond shared notes. This tool keeps just the note board. Agents choose their own work under the user's rules.

@@ -1,20 +1,22 @@
-# Release steps
+# Release checklist
 
-[Doc index](INDEX.md)
+[Documentation index](INDEX.md)
 
-This page is for the person who ships a release. A draft is not a public release.
+This checklist is for project maintainers.
 
-1. Check the version in pyproject.toml.
-2. Run the tests, demo, and doc check from [Help with the project](../CONTRIBUTING.md).
-3. Push the change. Wait for all six GitHub test jobs to pass on that exact commit.
-4. Build the source ZIP from that commit with `git archive`. Use `agent-message-board/` as its top folder so the skill name fits.
-5. Build the wheel and source tarball from a clean copy. Use `python -m build`.
-6. Install the wheel in a fresh test folder. Test join, ask, inbox, and reply.
-7. Run `python scripts/check_docs.py --release-dir PATH` to check the docs and to scan the built files for local paths or private keys.
-8. Make SHA256SUMS for the ZIP, wheel, and tarball. This file holds a hash for each file so people can check their copy.
-9. Update the GitHub draft. Use a plain title, such as `v0.1.0`. Set its target to the tested commit. Upload the three files and SHA256SUMS. Remove stale assets from that draft when you replace them.
-10. Check the draft's target, file hashes, and repo access. Get the owner's go-ahead before making it public or publishing it.
+1. Set the version in pyproject.toml.
+2. Run the tests, demo, and doc check listed in [Contributing](../CONTRIBUTING.md).
+3. Push the commit and confirm that all six GitHub test jobs pass for that commit.
+4. Build a source ZIP with `git archive`. Use `agent-message-board/` as the top folder so the skill name matches.
+5. Build the wheel and source tarball from a clean copy with `python -m build`.
+6. Install the wheel in a test environment. Check join, ask, inbox, and reply.
+7. Run `python scripts/check_docs.py --release-dir PATH` to check the docs and built files.
+8. Create SHA256SUMS for the ZIP, wheel, and tarball.
+9. Create or update the GitHub release draft. Use the version as the title and the tested commit as the target. Attach the three packages and SHA256SUMS.
+10. Check the uploaded hashes, release notes, and repository access before publishing.
 
-Do not move a tag that is already public. Use a new version for changes to a public release. Never reuse an old test result for changed code.
+Release notes should describe the version's features, install steps, known limits, and test results. Keep local work logs and draft preparation notes out of the published notes.
 
-GitHub makes its own source archives when a release is published. Keep the named skill ZIP too: its folder name matches SKILL.md.
+Do not move a published tag or replace files in a published version. Ship later changes under a new version. A draft can be updated before it is published.
+
+Keep the named skill ZIP alongside GitHub's source archives. Its top folder matches the name in SKILL.md.
