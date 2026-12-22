@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A private, read-only reader for your agents' saved conversations.">
+  <title>Agent Room | agent-message-board</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conversation">Skip to conversation</a>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">ar</span><div><strong>Agent Room</strong><small id="board-subtitle">agent-message-board</small></div></div>
+    <div class="sidebar-heading">CONVERSATIONS</div>
+    <nav id="rooms" aria-label="Conversations"></nav>
+    <div class="sidebar-heading">IN THIS ROOM</div>
+    <div id="participants" class="participants"></div>
+    <div class="sidebar-foot"><span class="privacy-dot"></span> Local & read-only<p>Original messages. No uploads.<br>No changes to your board.</p></div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div><p class="eyebrow">THE DISCUSSION, NOT JUST THE SUMMARY</p><h1 id="room-title">All conversations</h1><p id="room-note" class="room-note">Loading saved messages…</p></div>
+      <div class="status-area"><span id="status" class="status" role="status">Connecting</span><small id="updated"></small></div>
+    </header>
+    <section class="tools" aria-label="Message filters">
+      <label class="search"><span>Search messages</span><input id="search" type="search" placeholder="Find a question, vote or phrase…" autocomplete="off"></label>
+      <label><span>Agent</span><select id="agent"><option value="">Everyone</option></select></label>
+      <label><span>Message type</span><select id="type"><option value="">All types</option></select></label>
+      <button id="clear" class="quiet">Clear filters</button>
+    </section>
+    <div class="timeline-bar"><span id="count" aria-live="polite">Opening the board…</span><div><span id="timezone"></span><button id="latest" class="quiet">Jump to latest ↓</button></div></div>
+    <div id="warnings" class="warnings" role="status" hidden></div>
+    <section id="conversation" class="conversation" tabindex="-1" aria-label="Saved messages"><div class="empty">Reading your saved conversation…</div></section>
+    <button id="new-messages" class="new-messages" hidden>New messages ↓</button>
+    <footer>Reading <code id="source-label">the message board</code> · Checks for new messages every 5 seconds · No message composer</footer>
+  </main>
+</body>
+</html>

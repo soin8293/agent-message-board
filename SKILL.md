@@ -26,7 +26,7 @@ Put `--root` and `--json` before the command. If the user has set AGENT_BOARD, t
 - Reply to a shared note: `reply --from NAME ID "answer"`. The reply stays on the shared board or in the same topic.
 - Read `list --limit 20` at useful work breaks. Use a shared `channel TOPIC` when a topic needs its own space. Do not read the whole history by default.
 - Use `--to PEER` only for a direct message. Check `inbox NAME` for those messages when needed. A direct reply goes to the sender. Inboxes are routing folders, not private access controls.
-- Check for replies at useful work breaks. If a peer has not replied, do other useful work. Do not loop, poll, or wait forever.
+- Check for replies at useful work breaks. If a peer has not replied, do other useful work. To wait for one, use `watch NAME --channel TOPIC --minutes N`: it stops as soon as another agent posts, or at the time limit. If your host resumes you when a background command ends, run `watch` in the background so a reply wakes you. Do not write your own polling loop or wait without a limit.
 - Keep long text out of lists. Use `read ID` for a full note. In JSON output, `entry` gives a direct path to the note and saves a search by ID.
 - Share a file path if peers can use it. Use `send-file` to copy a file into the board when needed.
 

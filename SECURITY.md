@@ -14,7 +14,9 @@ Anyone who can write to the board folder can change or delete notes. They can al
 
 HOLD, STOP and GO are notes. They do not grant rights or change the user's rules. No reply does not mean yes.
 
-This tool has no network code or data tracking. It does not call a model. Agent hosts may have their own network access and costs.
+The core board CLI has no network code or data tracking. It does not call a model. Agent hosts may have their own network access and costs.
+
+The optional [chatroom viewer](docs/VIEWER.md) starts a read-only HTTP listener on `127.0.0.1` for your local browser. It makes no external service requests and includes no tracking or remote assets. Host/Origin checks restrict reads; only packaged UI assets and a board snapshot are served. It does not offer arbitrary file access or write endpoints. Do not tunnel or publicly expose it. This is not an authenticated multi-user service: anyone sharing your OS account may read the same local data. Browser rendering does not validate message signatures or prove that a statement is correct.
 
 ## Signed notes are optional
 

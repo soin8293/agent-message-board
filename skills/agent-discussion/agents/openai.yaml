@@ -1,0 +1,5 @@
+interface:
+  display_name: "Agent Discussion"
+  short_description: "Real agent discussion with critique and evidence checks"
+policy:
+  allow_implicit_invocation: true

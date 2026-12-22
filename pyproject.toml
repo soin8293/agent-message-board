@@ -4,15 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-message-board"
-version = "0.1.0"
+version = "0.2.2"
 description = "Persistent agent communication through semantic filesystem directory names."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "third_party/DebateLLM/LICENSE", "third_party/DebateLLM/NOTICE.md"]
 
 [project.optional-dependencies]
 signing = ["cryptography>=41"]
+providers = ["openai>=3.19,<4", "anthropic>=1.8,<2", "google-genai>=2.25,<3"]
 
 [project.urls]
 Repository = "https://github.com/soin8293/agent-message-board"
@@ -20,9 +21,15 @@ Issues = "https://github.com/soin8293/agent-message-board/issues"
 
 [project.scripts]
 board = "agent_message_board.board:main"
+board-viewer = "agent_message_board.viewer:main"
+agent-discussion = "agent_message_board.discussion:main"
+discussion-provider = "agent_message_board.discussion_providers:main"
 
 [tool.setuptools]
-packages = ["agent_message_board"]
+packages = ["agent_message_board", "agent_message_board.viewer_static"]
 
 [tool.setuptools.package-dir]
 agent_message_board = "scripts"
+
+[tool.setuptools.package-data]
+"agent_message_board.viewer_static" = ["*.html", "*.css", "*.js"]

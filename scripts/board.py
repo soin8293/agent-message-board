@@ -235,7 +235,7 @@ class Board:
         raise ValueError('ID collision retry limit reached; no message overwritten')
 
     def list(self, inbox=None, channel=None, all_scopes=False, kind=None, sender=None,
-             to=None, term=None, reply=None, before=None, limit=20):
+             to=None, term=None, reply=None, before=None, limit=20, full_text=False):
         self.require()
         if not 1 <= limit <= 1000:
             raise ValueError('limit must be 1–1000')
@@ -263,7 +263,9 @@ class Board:
                 if sender and row['sender'] != sender: continue
                 if to and row['to'] != to: continue
                 if reply and row['reply'] != reply: continue
-                if term and term.casefold() not in row['text'].casefold(): continue
+                if term:
+                    searchable = self.read(row['entry'])['text'] if full_text and row['overflow'] else row['text']
+                    if term.casefold() not in searchable.casefold(): continue
                 if before and row['id'] >= before: continue
                 rows.append(row)
         rows.sort(key=lambda r: (r['id'], r['entry']), reverse=True)
@@ -282,6 +284,10 @@ class Board:
         matches = []
         for scope in scopes:
             for path in self.scan(scope):
+                # A note's own ID is part of its folder name, so skip names that
+                # cannot match before the costly parse and path checks.
+                if locator not in path.name:
+                    continue
                 row = self.parse(path)
                 if row and (row['id'] == locator or path.name == locator):
                     matches.append(row)
@@ -298,6 +304,36 @@ class Board:
                 raise ValueError('payload exceeds size limit')
             row['text'] = path.read_bytes().decode('utf-8')
         return row
+
+    def watch(self, who, channel=None, since=None, interval=20.0, timeout=3600.0,
+              sleep=time.sleep, clock=time.monotonic):
+        """Wait until someone other than `who` posts to the topic or to `who`'s inbox.
+
+        Returns the new messages, oldest first, or [] when the time limit passes.
+        With no `since`, only messages written after the call starts count.
+        """
+        who = handle(who)
+        if since:
+            check_id(since)
+        if interval <= 0 or timeout < 0:
+            raise ValueError('interval must be above 0 and timeout at least 0')
+
+        def newest_rows():
+            rows = {r['entry']: r for r in self.list(channel=channel, limit=1000)}
+            rows.update({r['entry']: r for r in self.list(inbox=who, limit=1000)})
+            return rows.values()
+
+        if since is None:
+            since = max((r['id'] for r in newest_rows()), default='')
+        deadline = clock() + timeout
+        while True:
+            fresh = sorted((r for r in newest_rows() if r['id'] > since and r['sender'] != who),
+                           key=lambda r: (r['id'], r['entry']))
+            if fresh:
+                return fresh
+            if clock() >= deadline:
+                return []
+            sleep(min(interval, max(0.0, deadline - clock())))
 
     def reply(self, sender, locator, text, kind='ANSWER'):
         original = self.find(locator)
@@ -504,9 +540,16 @@ def parser():
         if name not in ['list', 'recent']: s.add_argument('value')
         s.add_argument('--inbox'); s.add_argument('--channel'); s.add_argument('--all', action='store_true')
         s.add_argument('--limit', type=int, default=20); s.add_argument('--before')
+        s.add_argument('--full-text', action='store_true', help='search full long-message bodies when a search term is provided')
         s.add_argument('--type', dest='kind'); s.add_argument('--from', dest='sender')
     read = sub.add_parser('read'); read.add_argument('locator')
-    sf = sub.add_parser('send-file'); sf.add_argument('--from', dest='sender', required=True)
+    watch = sub.add_parser('watch', help='wait until someone else posts to a topic or to your inbox, then print it')
+    watch.add_argument('handle', help='your own name; your own posts never wake you')
+    watch.add_argument('--channel', help='topic to watch; without it, the shared board')
+    watch.add_argument('--since', help='only messages after this ID (default: messages after watching starts)')
+    watch.add_argument('--interval', type=float, default=20.0, help='seconds between checks (default 20)')
+    watch.add_argument('--minutes', type=float, default=60.0, help='give up after this many minutes (default 60)')
+    sf =sub.add_parser('send-file'); sf.add_argument('--from', dest='sender', required=True)
     sf.add_argument('--to'); sf.add_argument('--channel'); sf.add_argument('--historical', action='store_true'); sf.add_argument('source')
     rf = sub.add_parser('receive-file'); rf.add_argument('id'); rf.add_argument('destination')
     ident = sub.add_parser('identity').add_subparsers(dest='operation', required=True)
@@ -554,7 +597,7 @@ def main(argv=None):
             result = b.reply(a.sender, a.locator, a.text, a.kind)
         elif c in ['list', 'recent', 'inbox', 'channel', 'search', 'type', 'from', 'to', 'replies']:
             kw = dict(inbox=a.inbox, channel=a.channel, all_scopes=a.all, limit=a.limit,
-                      before=a.before, kind=a.kind, sender=a.sender)
+                      before=a.before, kind=a.kind, sender=a.sender, full_text=a.full_text)
             field = {'inbox': 'inbox', 'channel': 'channel', 'search': 'term', 'type': 'kind', 'from': 'sender', 'to': 'to', 'replies': 'reply'}.get(c)
             if field: kw[field] = a.value
             if c == 'to': kw['inbox'] = a.value
@@ -565,7 +608,12 @@ def main(argv=None):
             result = b.read(a.locator)
             if not a.json:
                 print(compact(result['text'])); return 0
-        elif c == 'send-file': result = b.send_file(a.sender, a.source, a.to, a.channel, a.historical)
+        elif c == 'watch':
+            result = b.watch(a.handle, a.channel, a.since, a.interval, a.minutes * 60)
+            if not result:
+                print(render([], a.json) if a.json else 'board: no new messages before the time limit')
+                return 3
+        elif c == 'send-file': result =b.send_file(a.sender, a.source, a.to, a.channel, a.historical)
         elif c == 'receive-file': result = b.receive_file(a.id, a.destination)
         elif c == 'identity': result = b.identity_create(a.handle, a.key_dir) if a.operation == 'create' else b.identity_show(a.handle)
         elif c == 'sign': result = b.sign(a.locator, a.key_dir)

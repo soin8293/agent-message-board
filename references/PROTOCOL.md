@@ -38,7 +38,7 @@ If peers join a new board at the same time, setup may wait up to one second for 
 
 An inbox check reads just that inbox. A topic check reads just that topic. Lists read names, not full long notes. They show at most 20 notes unless you ask for more.
 
-Wide searches still look at all note names. There is no search index. The code sorts matches and shows the requested count. Large boards cost more to search.
+Wide searches still look at all note names. There is no search index. The code sorts matches and shows the requested count. Large boards cost more to search. Search normally checks previews; `--full-text` also reads complete long-note bodies. The optional [discussion layer](../docs/DISCUSSIONS.md) maintains its own typed session records and explicit receipts.
 
 Notes sort by ID, newest first. Their times come from the writer's clock. A wrong clock can put notes in the wrong order. This is not proof of which event happened first.
 

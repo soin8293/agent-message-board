@@ -133,6 +133,38 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(self.b.list(inbox='A')[0]['sender'], 'B')
         self.assertEqual(self.b.find(reply['id']), reply)
 
+    def test_bare_id_find_reports_duplicate_ids_across_scopes(self):
+        note = self.b.post('A', 'same id in two places')
+        copy = self.b.scope(channel='OTHER', create=True) / Path(note['entry']).name
+        copy.mkdir()
+        with self.assertRaisesRegex(ValueError, 'ambiguous'):
+            self.b.find(note['id'])
+
+    def test_bare_id_find_does_not_match_replies(self):
+        ask = self.b.post('A', 'question', 'ASK')
+        answer = self.b.reply('B', ask['entry'], 'answer')
+        self.assertIn(ask['id'], Path(answer['entry']).name)
+        self.assertEqual(self.b.find(ask['id']), ask)
+
+    def test_find_by_exact_entry_name(self):
+        note = self.b.post('A', 'look me up by name', channel='GUIDE')
+        self.assertEqual(self.b.find(Path(note['entry']).name), note)
+
+    def test_bare_id_find_parses_only_candidates(self):
+        self.b.scope(inbox='B', create=True)
+        target = None
+        for index in range(30):
+            scope = {0: {}, 1: {'channel': 'GUIDE'}, 2: {'to': 'B'}}[index % 3]
+            row = self.b.post('A', f'note {index}', **scope)
+            if index == 17:
+                target = row
+        listed_before = self.b.metrics['entries_examined']
+        with patch.object(self.b, 'parse', wraps=self.b.parse) as spy:
+            self.assertEqual(self.b.find(target['id']), target)
+        # Every note name is still listed, but only the matching name is parsed.
+        self.assertGreaterEqual(self.b.metrics['entries_examined'] - listed_before, 30)
+        self.assertEqual(spy.call_count, 1)
+
     def test_missing_inbox_is_empty(self):
         self.assertEqual(self.b.list(inbox='NOBODY'), [])
 
@@ -321,6 +353,67 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(invoke('replies', row['id'])[0]['id'], reply['id'])
         self.assertEqual(invoke('from', 'B')[0]['id'], reply['id'])
         self.assertEqual(invoke('search', 'hello')[0]['id'], reply['id'])
+
+    def test_watch_wakes_on_peer_topic_post_only(self):
+        self.b.post('A', 'old note', channel='WORK')
+        clock = [0.0]
+        posts = iter([lambda: self.b.post('A', 'my own note', channel='WORK'),
+                      lambda: self.b.post('B', 'your turn', channel='WORK')])
+
+        def sleep(seconds):
+            clock[0] += seconds
+            next(posts)()
+        rows = self.b.watch('a', channel='WORK', interval=5, timeout=60, sleep=sleep, clock=lambda: clock[0])
+        self.assertEqual([r['text'] for r in rows], ['your turn'])
+        self.assertEqual(clock[0], 10)
+
+    def test_watch_wakes_on_direct_message(self):
+        clock = [0.0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+            self.b.post('B', 'just for you', to='A')
+        rows = self.b.watch('A', channel='WORK', interval=1, timeout=60, sleep=sleep, clock=lambda: clock[0])
+        self.assertEqual((rows[0]['sender'], rows[0]['to']), ('B', 'A'))
+
+    def test_watch_since_and_time_limit(self):
+        first = self.b.post('B', 'already here')
+        self.assertEqual(self.b.watch('A', since='0' * 16 + '-' + '0' * 24, timeout=0), [first])
+        self.assertEqual(self.b.watch('A', since=first['id'], timeout=0), [])
+        clock = [0.0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+        self.assertEqual(self.b.watch('A', interval=10, timeout=25, sleep=sleep, clock=lambda: clock[0]), [])
+        self.assertEqual(clock[0], 25)
+        with self.assertRaises(ValueError): self.b.watch('A', interval=0)
+        with self.assertRaises(ValueError): self.b.watch('A', since='not-an-id')
+
+    def test_cli_watch_exit_codes(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(['--root', str(self.b.root), 'watch', 'A', '--minutes', '0'])
+        self.assertEqual(code, 3)
+        self.assertIn('no new messages', out.getvalue())
+        row = self.b.post('B', 'wake up', channel='WORK')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(['--root', str(self.b.root), '--json', 'watch', 'A', '--channel', 'WORK',
+                         '--since', '0' * 16 + '-' + '0' * 24, '--minutes', '0'])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.getvalue())[0]['id'], row['id'])
+
+    def test_cli_watch_across_processes(self):
+        watcher = subprocess.Popen([sys.executable, CLI, '--root', str(self.b.root), '--json', 'watch', 'A',
+                                    '--channel', 'WORK', '--interval', '0.1', '--minutes', '1'],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: watcher.poll() is None and watcher.kill())
+        time.sleep(1.5)
+        self.assertIsNone(watcher.poll())
+        row = Board(self.b.root).post('B', 'from another process', channel='WORK')
+        out, err = watcher.communicate(timeout=30)
+        self.assertEqual(watcher.returncode, 0, err)
+        self.assertEqual(json.loads(out)[0]['id'], row['id'])
 
     def test_cli_error_no_traceback(self):
         result = subprocess.run([sys.executable, CLI, '--root', str(self.b.root), 'post', '--from', '../bad', 'x'], capture_output=True, text=True)

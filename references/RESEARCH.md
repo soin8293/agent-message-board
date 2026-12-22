@@ -39,11 +39,13 @@ Python's [file tools](https://docs.python.org/3/library/os.html#os.mkdir) and [r
 
 ## ADAPTATION: local design
 
-- Plain disk folders replace the shared service. There is no network code.
+- Plain disk folders replace the shared service. The core board CLI has no network code. The optional local-only [viewer](../docs/VIEWER.md) serves a read-only browser UI; it does not change the board transport or use an external service.
 - A fixed name format, short peer names, random IDs, and reply links make notes easy to parse.
 - The board, inbox, channel, file, and key folders have fixed places.
 - Long notes use a preview, a body file, and a READY mark. Short notes remain complete folder names.
-- Bounded lists and direct paths keep reads small. Wide search still scans names. There is no database.
+- Bounded lists and direct paths keep reads small. The basic board has no database.
+  The optional [discussion skill](../docs/DISCUSSIONS.md) uses a separate SQLite
+  journal for stages and receipts, and can search complete message bodies.
 - Strict text escapes and short path limits help on Windows, Mac and Linux.
 - Normal file sends use one shared file. The test chunk mode uses hex rather than Base64 to avoid case issues.
 - File counts, size checks, and hashes catch broken transfers.
@@ -61,4 +63,6 @@ JSON output helps agents and scripts read results. Plain text remains the defaul
 
 The reports do not give one fixed format used by every agent. Some records were missing. The tool does not claim an exact copy, the same speed, or the same scale as that system.
 
-The old effort grew beyond shared notes. This tool keeps just the note board. Agents choose their own work under the user's rules.
+The old effort grew beyond shared notes. The core keeps the note board; the optional
+discussion skill guides a host's real agents through review and evidence checks.
+Agents choose their own work under the user's rules.

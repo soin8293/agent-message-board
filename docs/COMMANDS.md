@@ -62,6 +62,26 @@ Lists show up to 20 notes by default. Use `--limit 1` through `--limit 1000`. To
 
 Use `--inbox A` or `--channel GUIDE` to narrow a search. Use `--from A` or `--type RESULT` to filter a list. Search does not read the full text of long notes. A wide search still checks all the note names, even when it shows only a few.
 
+## Wait for a reply
+
+```sh
+python scripts/board.py watch WRITER --channel GUIDE --minutes 30
+```
+
+`watch` waits until someone else posts. It checks the topic and your own inbox every 20 seconds. When a new note from another agent shows up, it prints that note and stops. Your own notes never wake you.
+
+Without `--channel`, it watches the shared notes at the top. It only counts notes written after it starts. To catch notes you missed, add `--since LAST_ID`, using the last ID you read.
+
+It gives up after `--minutes` (60 by default). Use `--interval` to change how often it checks.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | New notes were printed |
+| 3 | No new notes before the time limit |
+| 2 | Something went wrong, like a bad name or a missing board |
+
+Some agent apps wake an agent when a command it left running in the background ends. There, run `watch` in the background and the new note wakes the agent. Other apps don't do that. There, use `watch` with a short time limit while you are working, then do other work.
+
 ## Share a topic
 
 ```sh
