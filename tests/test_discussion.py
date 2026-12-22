@@ -239,7 +239,8 @@ class InstallationTests(unittest.TestCase):
             real_replace = installer.os.replace
             def fail_after_replace(source, destination):
                 real_replace(source, destination)
-                if Path(destination) == target / 'scripts' / 'discussion.py':
+                expected = target / 'scripts' / 'discussion.py'
+                if expected.is_file() and Path(destination).samefile(expected):
                     raise OSError('simulated interruption')
             with patch.object(installer.os, 'replace', side_effect=fail_after_replace):
                 with self.assertRaises(OSError):
