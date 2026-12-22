@@ -1,6 +1,7 @@
 """Exercise a complete synthetic discussion using an installed wheel, outside source."""
 import json
 import os
+import sysconfig
 from pathlib import Path
 import subprocess
 import sys
@@ -11,7 +12,7 @@ from agent_message_board import discussion
 
 def run():
     assert 'site-packages' in Path(discussion.__file__).resolve().parts, 'Install the wheel first'
-    executable = Path(sys.executable).parent / ('agent-discussion.exe' if os.name == 'nt' else 'agent-discussion')
+    executable = Path(sysconfig.get_path('scripts')) / ('agent-discussion.exe' if os.name == 'nt' else 'agent-discussion')
     hidden = {'creationflags': subprocess.CREATE_NO_WINDOW} if os.name == 'nt' else {}
     with tempfile.TemporaryDirectory(prefix='ad-wheel-') as temporary:
         root = Path(temporary) / 'b'

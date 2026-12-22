@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import sysconfig
 from pathlib import Path
 import re
 import subprocess
@@ -16,7 +17,7 @@ from agent_message_board import viewer
 def run():
     installed = Path(viewer.__file__).resolve()
     assert 'site-packages' in installed.parts, 'Use the installed wheel, not source imports'
-    executable = Path(sys.executable).parent / ('board-viewer.exe' if os.name == 'nt' else 'board-viewer')
+    executable = Path(sysconfig.get_path('scripts')) / ('board-viewer.exe' if os.name == 'nt' else 'board-viewer')
     hidden = {'creationflags': subprocess.CREATE_NO_WINDOW} if os.name == 'nt' else {}
     with tempfile.TemporaryDirectory(prefix='amb-wheel-') as temporary:
         work = Path(temporary)
