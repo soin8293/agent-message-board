@@ -10,6 +10,15 @@
   const node = (tag, className, text) => { const el = document.createElement(tag); if (className) el.className = className; if (text !== undefined) el.textContent = text; return el; };
   const color = handle => "tone-" + ([...handle].reduce((n, c) => n + c.charCodeAt(0), 0) % 8);
   const name = handle => state?.agents.find(a => a.id === handle)?.label || handle;
+  function avatar(handle) {
+    const parts = handle.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const initials = parts.length > 1
+      ? parts.slice(0, 2).map(part => [...part][0]).join("")
+      : [...(parts[0] || handle)].slice(0, 2).join("");
+    const badge = node("span", "avatar " + color(handle), initials);
+    badge.setAttribute("aria-hidden", "true");
+    return badge;
+  }
   const date = message => message.timestamp ? new Date(message.timestamp) : null;
   const nearBottom = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 160;
   function setStatus(text, kind) { ui.status.textContent = text; ui.status.className = "status " + kind; }
@@ -32,7 +41,7 @@
     ui["room-title"].textContent = current.label;
     ui["room-note"].textContent = current.description;
     ui.participants.replaceChildren();
-    for (const handle of current.participants) { const p = node("div", "participant"); const label = node("div", "", name(handle)); label.append(node("small", "", handle)); p.append(node("span", "avatar " + color(handle), handle), label); ui.participants.append(p); }
+    for (const handle of current.participants) { const p = node("div", "participant"); const label = node("div", "participant-name", name(handle)); label.append(node("small", "", handle)); p.append(avatar(handle), label); ui.participants.append(p); }
     const selectedAgent = ui.agent.value, selectedType = ui.type.value;
     ui.agent.replaceChildren(option("", "Everyone"));
     current.participants.forEach(id => ui.agent.append(option(id, id + " · " + name(id))));
@@ -78,7 +87,7 @@
       }
       if (m.read_error) card.append(node("p", "message-error", m.read_error));
       const provenance = node("details", "provenance"); provenance.append(node("summary", "", "Original message record"), node("code", "", "ID: " + m.id + "\nSource: " + m.entry + "\n" + (m.read_error ? "Read error; stored preview only" : m.overflow ? "Full overflow payload loaded" : "Inline message"))); card.append(provenance);
-      article.append(node("span", "avatar " + color(m.sender), m.sender), card); fragment.append(article);
+      article.append(avatar(m.sender), card); fragment.append(article);
     }
     if (!messages.length) fragment.append(node("div", "empty", state.messages.length ? "No messages match these filters. Try another phrase or clear the filters." : "No published messages yet. This view will refresh automatically."));
     ui.conversation.replaceChildren(fragment);
